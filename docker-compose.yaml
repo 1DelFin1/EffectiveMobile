@@ -1,0 +1,43 @@
+services:
+  user_service:
+    container_name: user-service
+    build:
+      dockerfile: ./Dockerfile
+    env_file:
+      - .env
+    depends_on:
+      user_db:
+        condition: service_healthy
+    networks:
+      - backend_network
+    ports:
+      - "8000:8000"
+
+  user_db:
+    image: "postgres:17"
+    container_name: user_db
+    restart: always
+    ports:
+      - "5432:5432"
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - user_pgdata:/var/lib/postgresql/data
+    networks:
+      - backend_network
+
+networks:
+  backend_network:
+    driver: bridge
+
+volumes:
+  user_pgdata:
